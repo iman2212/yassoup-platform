@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة إدارة منصة اليعسوب</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--royal:#1F4FD8;--navy:#0B1F4B;--deep:#123A8F;--gold:#C9A227;--gold-l:#F6E7A8;--bg:#F3F5F9;--ink:#16233F;--muted:#5E6B85;--line:#DDE3EF;--ice:#E8EEFC;
+ --title:'Amiri',serif;--sub:'Aref Ruqaa',cursive;--body:'Noto Naskh Arabic',Tahoma,sans-serif}
+*{box-sizing:border-box;margin:0}
+body{font-family:var(--body);background:var(--bg);color:var(--ink);line-height:1.9;font-size:16px}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1100px;margin:auto;padding:0 18px}
+header{background:var(--navy);color:#fff}
+.bar{display:flex;align-items:center;gap:12px;min-height:64px;flex-wrap:wrap;padding-block:6px}
+.logo{font-family:var(--title);font-weight:700;font-size:22px;display:flex;align-items:center;gap:8px}
+.logo svg{width:36px;height:36px;color:var(--gold)}
+.sp{flex:1}
+.btn{border:0;border-radius:12px;padding:5px 18px;cursor:pointer;font-weight:600;background:var(--royal);color:#fff}
+.btn:hover{background:var(--navy)}
+.btn.ok{background:#17803F}.btn.no{background:#B3261E}.btn.gold{background:var(--gold);color:var(--navy)}
+.btn.line{background:#fff;color:var(--royal);border:1.5px solid var(--royal)}
+.btn.sm{padding:1px 14px;font-size:15px}
+.out{background:none;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:99px;padding:0 14px;cursor:pointer;font-size:14px}
+.box{background:#fff;border:1px solid var(--line);border-radius:20px;padding:26px;max-width:420px;margin:50px auto}
+.box h1{font-family:var(--sub);font-size:26px;color:var(--navy);margin-bottom:6px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 2px;color:var(--navy)}
+input,select{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:7px 14px;background:var(--bg)}
+input:focus,select:focus{outline:none;border-color:var(--royal);background:#fff}
+.err{color:#B3261E;font-size:14px;min-height:22px;margin-top:8px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:26px 0 14px}
+.tab{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:2px 18px;cursor:pointer;font-weight:600;color:var(--muted)}
+.tab[aria-pressed=true]{background:var(--royal);border-color:var(--royal);color:#fff}
+.tab b{background:var(--gold);color:var(--navy);border-radius:99px;padding:0 8px;margin-inline-start:6px;font-size:13px}
+.srch{max-width:360px;margin-bottom:18px}
+.list{display:grid;gap:14px;padding-bottom:50px}
+.row{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;grid-template-columns:110px 1fr;gap:14px}
+.row.w{border:2px solid var(--gold)}
+.th{width:110px;height:88px;border-radius:12px;background:linear-gradient(135deg,var(--ice),#9DB6F2);overflow:hidden;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700}
+.th img{width:100%;height:100%;object-fit:cover}
+.row h3{font-family:var(--sub);font-size:19px;color:var(--navy);line-height:1.6}
+.meta{color:var(--muted);font-size:14px}
+.tg{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:0 10px;background:var(--ice);color:var(--deep);margin-inline-end:6px}
+.tg.g{background:#FFF1BF;color:#7A5F00}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.acts select{width:auto;padding:2px 10px;font-size:14px}
+.empty{text-align:center;color:var(--muted);padding:40px 0}
+dialog{border:0;border-radius:20px;padding:24px;width:min(420px,92vw)}
+dialog::backdrop{background:rgba(11,31,75,.6)}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 24px;border-radius:99px;opacity:0;pointer-events:none;transition:opacity .25s}
+.toast.on{opacity:1}
+[hidden]{display:none!important}
+@media(max-width:560px){.row{grid-template-columns:1fr}.th{width:100%;height:140px}}
+</style>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="logo"><svg viewBox="0 0 64 64"><g fill="currentColor"><ellipse cx="18" cy="22" rx="16" ry="6" transform="rotate(-18 18 22)"/><ellipse cx="46" cy="22" rx="16" ry="6" transform="rotate(18 46 22)"/><ellipse cx="20" cy="33" rx="14" ry="5" transform="rotate(14 20 33)" opacity=".75"/><ellipse cx="44" cy="33" rx="14" ry="5" transform="rotate(-14 44 33)" opacity=".75"/><rect x="29" y="12" width="6" height="46" rx="3"/><circle cx="32" cy="11" r="5"/></g></svg>لوحة إدارة اليعسوب</div>
+  <span class="sp"></span>
+  <span id="who" style="font-size:14px"></span>
+  <button class="out" id="pwBtn" hidden>تغيير كلمة المرور</button>
+  <button class="out" id="outBtn" hidden>خروج</button>
+</div></header>
+
+<form class="box" id="loginF">
+  <h1>دخول المسؤولين</h1>
+  <p class="meta">هذه الصفحة للمسؤولين المعتمدين فقط.</p>
+  <label for="em">البريد الإلكتروني</label><input id="em" type="email" autocomplete="username" required>
+  <label for="pw">كلمة المرور</label><input id="pw" type="password" autocomplete="current-password" required>
+  <p class="err" id="lerr" role="alert"></p>
+  <button class="btn" style="width:100%;padding:8px" type="submit">دخول</button>
+</form>
+
+<main class="wrap" id="dash" hidden>
+  <div class="tabs" id="tabs"></div>
+  <input class="srch" id="q" type="search" placeholder="ابحثي باسم الطالبة أو المشروع" aria-label="بحث">
+  <div class="list" id="list"></div>
+</main>
+
+<dialog id="pwD">
+  <form id="pwF">
+    <h3 style="font-family:var(--sub);font-size:22px;color:var(--navy)">تغيير كلمة المرور</h3>
+    <label for="np">كلمة المرور الجديدة (8 أحرف فأكثر)</label><input id="np" type="password" minlength="8" autocomplete="new-password" required>
+    <p class="err" id="perr"></p>
+    <div style="display:flex;gap:8px;margin-top:6px"><button class="btn" style="flex:1" type="submit">حفظ</button><button class="btn line" type="button" id="pwX">إلغاء</button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const SUPABASE_URL="https://oibsajvayvflexhqwgwt.supabase.co";
+const SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9pYnNhanZheXZmbGV4aHF3Z3d0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2OTUxNjAsImV4cCI6MjEwODI3MTE2MH0.X0OW7016FvJlGaMvbHtnTUXNRt38ymnA5HCMdfiDeSk";
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const url=u=>/^https?:\/\//i.test(u||"")?u:"";
+const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),3500)};
+const YEARS=["الفرقة الأولى","الفرقة الثانية","الفرقة الثالثة","الفرقة الرابعة","الفرقة الخامسة"];
+const DIVS={pharmd:"فارم دي",clinical:"فارم دي كلينيكال"};
+const TYPES={design:"تصميم",research:"بحث",video:"فيديو",initiative:"مبادرة"};
+const TABS=[["pending","قيد المراجعة"],["approved","معتمدة"],["rejected","مرفوضة"],["winners","الفائزة"],["all","الكل"]];
+let all=[],tab="pending",term="";
+const nz=t=>String(t||"").replace(/[\u064B-\u065F\u0670\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").toLowerCase();
+
+function show(loggedIn,email){
+  $("loginF").hidden=loggedIn;$("dash").hidden=!loggedIn;$("outBtn").hidden=!loggedIn;$("pwBtn").hidden=!loggedIn;
+  $("who").textContent=loggedIn?email:"";
+}
+async function enter(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){show(false);return}
+  const {data,error}=await sb.rpc("is_admin");
+  if(error||data!==true){await sb.auth.signOut();show(false);$("lerr").textContent="هذا الحساب ليس مسؤولاً معتمداً.";return}
+  show(true,session.user.email);load();
+}
+$("loginF").addEventListener("submit",async e=>{
+  e.preventDefault();$("lerr").textContent="";
+  const {error}=await sb.auth.signInWithPassword({email:$("em").value.trim().toLowerCase(),password:$("pw").value});
+  if(error){$("lerr").textContent="البريد أو كلمة المرور غير صحيحة";return}
+  enter();
+});
+$("outBtn").onclick=async()=>{await sb.auth.signOut();all=[];show(false)};
+$("pwBtn").onclick=()=>{$("perr").textContent="";$("pwD").showModal()};
+$("pwX").onclick=()=>$("pwD").close();
+$("pwF").addEventListener("submit",async e=>{
+  e.preventDefault();const {error}=await sb.auth.updateUser({password:$("np").value});
+  if(error){$("perr").textContent="تعذّر الحفظ، استخدمي كلمة مرور أقوى";return}
+  e.target.reset();$("pwD").close();toast("تم تغيير كلمة المرور");
+});
+
+async function load(){
+  const {data,error}=await sb.from("works").select("*").order("created_at",{ascending:false}).limit(300);
+  if(error){toast("تعذّر تحميل المشاريع");return}
+  all=data;render();
+}
+const inTab=w=>tab==="all"||(tab==="winners"?!!w.award:w.status===tab);
+function render(){
+  $("tabs").innerHTML=TABS.map(([k,v])=>{const n=all.filter(w=>k==="all"||(k==="winners"?!!w.award:w.status===k)).length;
+    return `<button class="tab" data-tab="${k}" aria-pressed="${tab===k}">${v}<b>${n}</b></button>`}).join("");
+  const list=all.filter(w=>inTab(w)&&(!term||nz([w.title,w.student_name,w.description].join(" ")).includes(nz(term))));
+  $("list").innerHTML=list.length?list.map(w=>{
+    const u=url(w.image_url),f=url(w.file_url);
+    return `<article class="row ${w.award?"w":""}"><div class="th">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:"بدون صورة"}</div>
+    <div><h3>${esc(w.title)}</h3>
+    <div class="meta">${esc(w.student_name)} · ${esc(YEARS[w.year-1]||"")} · ${esc(DIVS[w.division]||"")} · ${new Date(w.created_at).toLocaleDateString("ar-EG")}</div>
+    <div style="margin-top:4px"><span class="tg">${esc(TYPES[w.type]||w.type)}</span>${w.claims_award?`<span class="tg g">${w.award?"فائز: ":"ادّعاء جائزة: "}${esc(w.award_title||"")}</span>`:""}</div>
+    <p class="meta" style="margin-top:4px">${esc(w.description||"")}</p>
+    <div class="acts" data-id="${w.id}">
+      ${w.status!=="approved"?'<button class="btn ok sm" data-act="approved">اعتماد</button>':'<button class="btn line sm" data-act="pending">إلغاء الاعتماد</button>'}
+      ${w.status!=="rejected"?'<button class="btn no sm" data-act="rejected">رفض</button>':""}
+      <select data-award aria-label="المركز"><option value="0">بدون مركز</option><option value="1" ${w.award===1?"selected":""}>المركز الأول</option><option value="2" ${w.award===2?"selected":""}>المركز الثاني</option><option value="3" ${w.award===3?"selected":""}>المركز الثالث</option></select>
+      ${f?`<a class="btn line sm" href="${esc(f)}" target="_blank" rel="noopener noreferrer">فتح الملف</a>`:""}
+      <button class="btn line sm" data-act="del" style="color:#B3261E;border-color:#B3261E">حذف</button>
+    </div></div></article>`}).join(""):'<div class="empty">لا توجد مشاريع هنا.</div>';
+}
+$("q").addEventListener("input",e=>{term=e.target.value.trim();render()});
+
+async function patch(id,fields,msg){
+  const {data,error}=await sb.from("works").update(fields).eq("id",id).select();
+  if(error||!data||!data.length){toast("تعذّر الحفظ، تأكدي أنك مسجّلة كمسؤولة");return false}
+  const i=all.findIndex(w=>String(w.id)===String(id));all[i]=data[0];render();toast(msg);return true;
+}
+function storagePath(u){const m=String(u||"").match(/\/object\/public\/works\/(.+)$/);return m?decodeURIComponent(m[1]):null}
+
+document.addEventListener("click",async e=>{
+  const t=e.target.closest("[data-tab]");if(t){tab=t.dataset.tab;render();return}
+  const b=e.target.closest("[data-act]");if(!b)return;
+  const id=b.closest("[data-id]").dataset.id,act=b.dataset.act,w=all.find(x=>String(x.id)===id);
+  if(act==="approved")patch(id,{status:"approved"},"تم اعتماد المشروع");
+  else if(act==="rejected")patch(id,{status:"rejected",award:null},"تم رفض المشروع");
+  else if(act==="pending")patch(id,{status:"pending"},"أُعيد المشروع للمراجعة");
+  else if(act==="del"){
+    if(!confirm("حذف هذا المشروع نهائياً؟ لا يمكن التراجع."))return;
+    const paths=[storagePath(w.file_url),storagePath(w.image_url)].filter((p,i,a)=>p&&a.indexOf(p)===i);
+    if(paths.length)await sb.storage.from("works").remove(paths);
+    const {error}=await sb.from("works").delete().eq("id",id);
+    if(error){toast("تعذّر الحذف");return}
+    all=all.filter(x=>String(x.id)!==id);render();toast("تم حذف المشروع");
+  }
+});
+document.addEventListener("change",async e=>{
+  const s=e.target.closest("[data-award]");if(!s)return;
+  const id=s.closest("[data-id]").dataset.id,w=all.find(x=>String(x.id)===id),n=+s.value;
+  if(!n){patch(id,{award:null},"أُلغي المركز");return}
+  const title=prompt("اكتبي اسم المسابقة والمركز كما ستظهر في الموقع:",w.award_title||"");
+  if(title===null){render();return}
+  patch(id,{award:n,award_title:title.trim()||w.award_title,status:"approved"},"تم تكريم المشروع وظهوره في ركن الفائزة");
+});
+enter();
+</script>
+</body>
+</html>
