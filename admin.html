@@ -50,6 +50,7 @@ input:focus,select:focus{outline:none;border-color:var(--royal);background:#fff}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
 .acts select{width:auto;padding:2px 10px;font-size:14px}
 .bar2{background:#FCE0DE;color:#7A130C;border:1.5px solid #B3261E;border-radius:14px;padding:10px 16px;margin-top:20px;cursor:pointer;font-weight:600}
+.diag{background:#0B1F4B;color:#E8EEFC;border-radius:14px;padding:14px;direction:ltr;text-align:left;white-space:pre-wrap;font-size:13px;margin-top:14px}
 .empty{text-align:center;color:var(--muted);padding:40px 0}
 dialog{border:0;border-radius:20px;padding:24px;width:min(420px,92vw)}
 dialog::backdrop{background:rgba(11,31,75,.6)}
@@ -64,8 +65,9 @@ dialog::backdrop{background:rgba(11,31,75,.6)}
   <div class="logo"><svg viewBox="0 0 64 64"><g fill="currentColor"><ellipse cx="18" cy="22" rx="16" ry="6" transform="rotate(-18 18 22)"/><ellipse cx="46" cy="22" rx="16" ry="6" transform="rotate(18 46 22)"/><ellipse cx="20" cy="33" rx="14" ry="5" transform="rotate(14 20 33)" opacity=".75"/><ellipse cx="44" cy="33" rx="14" ry="5" transform="rotate(-14 44 33)" opacity=".75"/><rect x="29" y="12" width="6" height="46" rx="3"/><circle cx="32" cy="11" r="5"/></g></svg>لوحة إدارة اليعسوب</div>
   <span class="sp"></span>
   <span id="who" style="font-size:14px"></span>
-  <span style="font-size:12px;color:var(--gold-l)">نسخة 3</span>
+  <span style="font-size:12px;color:var(--gold-l)">نسخة 4</span>
   <button class="out" id="rfBtn" hidden>تحديث من القاعدة</button>
+  <button class="out" id="dgBtn" hidden>فحص</button>
   <button class="out" id="pwBtn" hidden>تغيير كلمة المرور</button>
   <button class="out" id="outBtn" hidden>خروج</button>
 </div></header>
@@ -81,6 +83,7 @@ dialog::backdrop{background:rgba(11,31,75,.6)}
 
 <main class="wrap" id="dash" hidden>
   <div class="bar2" id="msg" hidden title="اضغطي للإخفاء"></div>
+  <pre class="diag" id="diag" hidden></pre>
   <div class="tabs" id="tabs"></div>
   <input class="srch" id="q" type="search" placeholder="ابحثي باسم الطالبة أو المشروع" aria-label="بحث">
   <div class="list" id="list"></div>
@@ -113,7 +116,7 @@ let all=[],tab="pending",term="";
 const nz=t=>String(t||"").replace(/[\u064B-\u065F\u0670\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").toLowerCase();
 
 function show(loggedIn,email){
-  $("loginF").hidden=loggedIn;$("dash").hidden=!loggedIn;$("outBtn").hidden=!loggedIn;$("rfBtn").hidden=!loggedIn;$("pwBtn").hidden=!loggedIn;
+  $("loginF").hidden=loggedIn;$("dash").hidden=!loggedIn;$("outBtn").hidden=!loggedIn;$("rfBtn").hidden=!loggedIn;$("dgBtn").hidden=!loggedIn;$("pwBtn").hidden=!loggedIn;
   $("who").textContent=loggedIn?email:"";
 }
 async function enter(){
@@ -167,15 +170,22 @@ function render(){
 $("q").addEventListener("input",e=>{term=e.target.value.trim();render()});
 
 function fail(prefix,error){
-  const m=error&&error.message?error.message:"لم يتم تعديل أي سجل. غالباً صلاحيات المسؤول غير مطبّقة في قاعدة البيانات";
+  let m=error&&error.message?error.message:"لم يتم تنفيذ العملية";
+  const code=(error&&error.code)||"";
+  if(/not_admin/.test(m))m="حسابك غير مسجّل كمسؤول في جدول admins";
+  else if(/could not find the function|PGRST202/i.test(m+code))m="دوال الإدارة غير موجودة. شغّلي ملف supabase-admin-rpc.sql في Supabase";
+  else if(/not_found/.test(m))m="المشروع غير موجود (ربما حُذف بالفعل). اضغطي تحديث من القاعدة";
   $("msg").textContent=prefix+": "+m;$("msg").hidden=false;console.error(prefix,error);
 }
 $("msg").onclick=()=>{$("msg").hidden=true};
 async function patch(id,fields,msg){
-  const {data,error}=await sb.from("works").update(fields).eq("id",id).select();
-  if(error||!data||!data.length){fail("تعذّر الحفظ",error);return false}
+  let fn,args;
+  if("award" in fields){fn="admin_set_award";args={p_id:+id,p_award:fields.award||0,p_title:fields.award_title||""}}
+  else{fn="admin_set_status";args={p_id:+id,p_status:fields.status}}
+  const {data,error}=await sb.rpc(fn,args);
+  if(error||!data){fail("تعذّر الحفظ",error);return false}
   $("msg").hidden=true;
-  const i=all.findIndex(w=>String(w.id)===String(id));all[i]=data[0];render();toast(msg);return true;
+  const i=all.findIndex(w=>String(w.id)===String(id));if(i>=0)all[i]=data;render();toast(msg);return true;
 }
 function storagePath(u){const m=String(u||"").match(/\/object\/public\/works\/(.+)$/);return m?decodeURIComponent(m[1]):null}
 
@@ -184,13 +194,13 @@ document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-act]");if(!b)return;
   const id=b.closest("[data-id]").dataset.id,act=b.dataset.act,w=all.find(x=>String(x.id)===id);
   if(act==="approved")patch(id,{status:"approved"},"تم اعتماد المشروع");
-  else if(act==="rejected")patch(id,{status:"rejected",award:null},"تم رفض المشروع");
+  else if(act==="rejected")patch(id,{status:"rejected"},"تم رفض المشروع");
   else if(act==="pending")patch(id,{status:"pending"},"أُعيد المشروع للمراجعة");
   else if(act==="del"){
     if(!confirm("حذف هذا المشروع نهائياً؟ لا يمكن التراجع."))return;
     const paths=[storagePath(w.file_url),storagePath(w.image_url)].filter((p,i,a)=>p&&a.indexOf(p)===i);
-    const {data,error}=await sb.from("works").delete().eq("id",id).select();
-    if(error||!data||!data.length){fail("تعذّر الحذف",error);return}
+    const {data,error}=await sb.rpc("admin_delete_work",{p_id:+id});
+    if(error||data!==true){fail("تعذّر الحذف",error);return}
     if(paths.length)await sb.storage.from("works").remove(paths);
     $("msg").hidden=true;all=all.filter(x=>String(x.id)!==id);render();toast("تم حذف المشروع");
   }
@@ -203,6 +213,17 @@ document.addEventListener("change",async e=>{
   if(title===null){render();return}
   patch(id,{award:n,award_title:title.trim()||w.award_title,status:"approved"},"تم تكريم المشروع وظهوره في ركن الفائزة");
 });
+$("dgBtn").onclick=async()=>{
+  const d=$("diag");d.hidden=false;d.textContent="checking...";
+  const L=[];const {data:{session}}=await sb.auth.getSession();
+  L.push("version: 4","project: "+SUPABASE_URL,"user: "+(session?session.user.email:"none"));
+  let r=await sb.rpc("is_admin");L.push("is_admin: "+(r.error?"ERROR "+r.error.message:r.data));
+  r=await sb.rpc("admin_ping");L.push("admin_ping: "+(r.error?"ERROR "+r.error.message:r.data));
+  r=await sb.from("works").select("id,status",{count:"exact"}).limit(1000);
+  L.push("works visible: "+(r.error?"ERROR "+r.error.message:r.count));
+  if(!r.error){const c={};r.data.forEach(w=>c[w.status]=(c[w.status]||0)+1);L.push("by status: "+JSON.stringify(c))}
+  d.textContent=L.join("\n");
+};
 enter();
 </script>
 </body>
