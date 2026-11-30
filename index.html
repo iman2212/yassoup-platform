@@ -398,10 +398,11 @@ const thumb=w=>{const u=url(w.image_url),t=!u&&FT[fext(w)];return `<div class="t
 const card=w=>`<article class="card">${thumb(w)}<div class="body">
   <div class="tags"><span class="tag">${esc(yname(w.year))}</span><span class="tag">${esc(dname(w.division))}</span><span class="tag">${esc(TYPES[w.type]||w.type)}</span>${w.award?'<span class="tag t">فائز</span>':""}</div>
   <h3>${esc(w.title)}</h3><div class="by">${esc(w.student_name)}</div><button class="btn sm" data-id="${esc(w.id)}">التفاصيل</button></div></article>`;
-const match=w=>!term||[w.title,w.student_name,w.description].join(" ").includes(term);
+const nz=t=>String(t||"").replace(/[\u064B-\u065F\u0670\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").toLowerCase();
+const match=w=>{if(!term)return true;const hay=nz([w.title,w.student_name,w.description,w.award_title,yname(w.year),dname(w.division),TYPES[w.type]].join(" "));return nz(term).split(/\s+/).filter(Boolean).every(t=>hay.includes(t))};
 
 function draw(){
-  const win=works.filter(w=>w.award&&match(w)).sort((a,b)=>a.award-b.award);
+  const win=works.filter(w=>w.award).sort((a,b)=>a.award-b.award);
   $("wgrid").innerHTML=win.length?win.map(w=>`
     <button class="win r${w.award}" data-id="${esc(w.id)}"><span class="medal"><b>${w.award}</b>المركز ${["","الأول","الثاني","الثالث"][w.award]||w.award}</span>${thumb(w)}
     <div class="body"><span class="award">${esc(w.award_title)}</span><h3>${esc(w.title)}</h3><span class="by">${esc(w.student_name)} · ${esc(yname(w.year))} · ${esc(dname(w.division))}</span></div></button>`).join(""):'<div class="empty">'+(term?'لا نتائج مطابقة.':'لا توجد مشاريع فائزة حتى الآن. ستظهر هنا إبداعات الفائزين في مسابقات الجامعة بعد اعتمادها.')+'</div>';
@@ -415,21 +416,26 @@ function draw(){
    +Object.entries(TYPES).map(([k,v])=>`<button class="chip" data-ft="${k}" aria-pressed="${ft===k}">${v}</button>`).join("");
 
   const list=works.filter(w=>(!fy||w.year===fy)&&(!fd||(w.division||"pharmd")===fd)&&(!ft||w.type===ft)&&match(w));
-  $("count").textContent=list.length+" عمل";
-  $("grid").innerHTML=list.length?list.map(card).join(""):'<div class="empty">لا توجد أعمال مطابقة.</div>';
+  $("count").textContent=(term?"نتائج «"+term+"» · ":"")+list.length+" عمل";
+  $("grid").innerHTML=list.length?list.map(card).join(""):'<div class="empty">لا توجد أعمال مطابقة. <button class="lnk" data-clear>إلغاء البحث والفلاتر</button></div>';
 
-  const cl=works.filter(w=>w.division==="clinical"&&match(w));
+  const cl=works.filter(w=>w.division==="clinical");
   $("cgrid").innerHTML=cl.length?cl.map(card).join(""):'<div class="empty" style="color:#B8C6EA">لا توجد مشاريع في هذا الركن بعد.</div>';
 }
 
 document.addEventListener("click",e=>{
+  if(e.target.closest("[data-clear]")){fy=0;fd="";ft="";term="";$("q").value="";draw();return}
   const t=e.target, y=t.closest("[data-y]"); if(y){fy=fy===+y.dataset.y?0:+y.dataset.y;draw();$("works").scrollIntoView();return}
   const cf=t.closest("[data-fy]"); if(cf){fy=+cf.dataset.fy;draw();return}
   const cd=t.closest("[data-fd]"); if(cd){fd=cd.dataset.fd;draw();return}
   const ct=t.closest("[data-ft]"); if(ct){ft=ct.dataset.ft;draw();return}
   const d=t.closest("[data-id]"); if(d)show(d.dataset.id,d.dataset.src);
 });
-$("q").addEventListener("input",e=>{term=e.target.value.trim();draw()});
+let st;
+$("q").addEventListener("input",e=>{
+  const had=!!term; term=e.target.value.trim(); clearTimeout(st);
+  st=setTimeout(()=>{draw();if(term&&!had)$("works").scrollIntoView({behavior:"smooth"})},120);
+});
 
 function show(id,src){
   const w=(src==="mine"?mine:works).find(x=>String(x.id)===String(id)); if(!w)return;
